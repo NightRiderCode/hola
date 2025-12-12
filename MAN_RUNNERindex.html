@@ -1,0 +1,251 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Man Runner — Cartoon Characters + Monsters</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  :root{--bg:#87CEEB;}
+  body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+  #loadingScreen{
+    position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:#222;color:#fff;z-index:10
+  }
+  #loadingScreen h1{font-size:48px;margin:0 0 6px}
+  #loadingScreen h3{font-size:18px;margin:0 0 14px;color:#ddd}
+  #characterSelect{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+  .charBtn{background:#0b74ff;border-radius:8px;padding:6px 8px;color:#fff;border:0;cursor:pointer}
+  .thumb{width:64px;height:64px;border-radius:6px;border:2px solid #fff;display:block}
+  #playButton{padding:10px 18px;background:#1e90ff;border-radius:8px;border:0;color:#fff;font-size:18px;cursor:pointer}
+  #score{position:fixed;left:12px;top:10px;color:yellow;font-size:20px;z-index:5}
+  canvas{display:block;margin:0 auto;background:linear-gradient(#87CEEB,#60b0d8)}
+</style>
+</head>
+<body>
+
+<div id="loadingScreen">
+  <h1>Man Runner</h1>
+  <h3>Made by Sayed Arshan Qamar</h3>
+
+  <div id="characterSelect">
+    <!-- buttons will be filled by JS dynamically -->
+  </div>
+
+  <button id="playButton">Play</button>
+</div>
+
+<div id="score">Score: 0</div>
+<canvas id="gameCanvas" width="900" height="450"></canvas>
+
+<script>
+// ---------- SVG data URIs for 5 characters
+const svgs = [
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 160'>
+  <circle cx='60' cy='32' r='22' fill='#ffd9b3' stroke='#000' stroke-width='1'/>
+  <rect x='30' y='54' width='60' height='50' rx='8' fill='#e53935' stroke='#000' stroke-width='1'/>
+  <rect x='34' y='104' width='24' height='36' rx='6' fill='#1976d2' stroke='#000' stroke-width='1'/>
+  <rect x='62' y='104' width='24' height='36' rx='6' fill='#1976d2' stroke='#000' stroke-width='1'/>
+  <circle cx='50' cy='28' r='2' fill='#000'/><circle cx='70' cy='28' r='2' fill='#000'/>
+  <path d='M52 40 Q60 46 68 40' stroke='#000' stroke-width='1' fill='none'/>
+</svg>` )}`,
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 160'>
+  <circle cx='60' cy='32' r='22' fill='#ffd9b3' stroke='#000' stroke-width='1'/>
+  <rect x='30' y='54' width='60' height='50' rx='8' fill='#43a047' stroke='#000' stroke-width='1'/>
+  <rect x='34' y='104' width='24' height='36' rx='6' fill='#1b2838' stroke='#000' stroke-width='1'/>
+  <rect x='62' y='104' width='24' height='36' rx='6' fill='#1b2838' stroke='#000' stroke-width='1'/>
+  <circle cx='50' cy='28' r='2' fill='#000'/><circle cx='70' cy='28' r='2' fill='#000'/>
+  <path d='M52 40 Q60 46 68 40' stroke='#000' stroke-width='1' fill='none'/>
+</svg>` )}`,
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 160'>
+  <circle cx='60' cy='32' r='22' fill='#ffd9b3' stroke='#000' stroke-width='1'/>
+  <rect x='30' y='54' width='60' height='50' rx='8' fill='#fdd835' stroke='#000' stroke-width='1'/>
+  <rect x='34' y='104' width='24' height='36' rx='6' fill='#6d4c41' stroke='#000' stroke-width='1'/>
+  <rect x='62' y='104' width='24' height='36' rx='6' fill='#6d4c41' stroke='#000' stroke-width='1'/>
+  <circle cx='50' cy='28' r='2' fill='#000'/><circle cx='70' cy='28' r='2' fill='#000'/>
+  <path d='M52 40 Q60 46 68 40' stroke='#000' stroke-width='1' fill='none'/>
+</svg>` )}`,
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 160'>
+  <circle cx='60' cy='30' r='22' fill='#ffd9b3' stroke='#000' stroke-width='1'/>
+  <path d='M78 18 q8 6 6 18 q-2 12 -10 6' fill='#3e2723' stroke='#000' stroke-width='1'/>
+  <rect x='30' y='54' width='60' height='56' rx='10' fill='#ec407a' stroke='#000' stroke-width='1'/>
+  <rect x='36' y='110' width='48' height='30' rx='8' fill='#ad1457' stroke='#000' stroke-width='1' opacity='0.9'/>
+  <circle cx='50' cy='26' r='2' fill='#000'/><circle cx='70' cy='26' r='2' fill='#000'/>
+  <path d='M52 36 Q60 42 68 36' stroke='#000' stroke-width='1' fill='none'/>
+</svg>` )}`,
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 160'>
+  <circle cx='60' cy='32' r='22' fill='#ffd9b3' stroke='#000' stroke-width='1'/>
+  <rect x='30' y='54' width='60' height='50' rx='8' fill='#8e24aa' stroke='#000' stroke-width='1'/>
+  <rect x='34' y='104' width='24' height='36' rx='6' fill='#111' stroke='#000' stroke-width='1'/>
+  <rect x='62' y='104' width='24' height='36' rx='6' fill='#111' stroke='#000' stroke-width='1'/>
+  <circle cx='50' cy='28' r='2' fill='#000'/><circle cx='70' cy='28' r='2' fill='#000'/>
+  <path d='M52 40 Q60 46 68 40' stroke='#000' stroke-width='1' fill='none'/>
+</svg>` )}`
+];
+
+const monsterSVG = `data:image/svg+xml;utf8,${encodeURIComponent(
+`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'>
+  <ellipse cx='60' cy='70' rx='44' ry='36' fill='#4caf50' stroke='#0b3c12' stroke-width='3'/>
+  <rect x='26' y='46' width='20' height='18' rx='4' fill='#33691e' />
+  <rect x='74' y='46' width='20' height='18' rx='4' fill='#33691e' />
+  <circle cx='46' cy='56' r='4' fill='#fff'/><circle cx='74' cy='56' r='4' fill='#fff'/>
+  <path d='M46 66 q14 14 28 0' stroke='#0b3c12' stroke-width='3' fill='none' stroke-linecap='round'/>
+  <path d='M36 30 q24 -22 48 0' stroke='#0b3c12' stroke-width='4' fill='none' stroke-linecap='round'/>
+</svg>` )}`;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+const playerImg = new Image();
+playerImg.src = svgs[0]; 
+const obstacleImg = new Image();
+obstacleImg.src = monsterSVG;
+
+const selectContainer = document.getElementById('characterSelect');
+svgs.forEach((url,i)=>{
+  const btn = document.createElement('button');
+  btn.className = 'charBtn';
+  btn.title = `Character ${i+1}`;
+  const img = document.createElement('img');
+  img.className = 'thumb';
+  img.src = url;
+  btn.appendChild(img);
+  btn.addEventListener('click', ()=> {
+    playerImg.src = url;
+    document.querySelectorAll('.charBtn').forEach(b=>b.style.outline='none');
+    btn.style.outline = '3px solid #ffd700';
+  });
+  selectContainer.appendChild(btn);
+});
+
+let gameStarted = false;
+let score = 0;
+const gravity = 1.0;
+const floorY = H - 30;
+let keys = {};
+let player;
+let obstacles = [];
+
+class Player {
+  constructor(){
+    this.w = 48;
+    this.h = 68;
+    this.x = 80;
+    this.y = floorY - this.h;
+    this.vy = 0;
+    this.jumpPower = -12; // lowered jump
+    this.onGround = true;
+  }
+  draw(){
+    if(playerImg.complete) ctx.drawImage(playerImg, this.x, this.y, this.w, this.h);
+    else { ctx.fillStyle='#e53935'; ctx.fillRect(this.x,this.y,this.w,this.h); }
+  }
+  update(){
+    this.vy += gravity*0.6;
+    this.y += this.vy;
+    if(this.y + this.h >= floorY){
+      this.y = floorY - this.h;
+      this.vy = 0;
+      this.onGround = true;
+    }
+    this.draw();
+  }
+  jump(){
+    if(this.onGround){
+      this.vy = this.jumpPower;
+      this.onGround = false;
+    }
+  }
+}
+
+class Obstacle {
+  constructor(x){
+    this.w = 64;
+    this.h = 64;
+    this.x = x;
+    this.y = floorY - this.h;
+    this.speed = 5;
+  }
+  draw(){
+    if(obstacleImg.complete) ctx.drawImage(obstacleImg, this.x, this.y, this.w, this.h);
+    else { ctx.fillStyle='#33691e'; ctx.fillRect(this.x,this.y,this.w,this.h); }
+  }
+  update(){
+    this.x -= this.speed;
+    if(this.x + this.w < 0){
+      this.x = W + Math.random()*600 + 400; // more gap
+      score++;
+      document.getElementById('score').innerText = 'Score: ' + score;
+    }
+    this.draw();
+  }
+}
+
+function initGame(){
+  player = new Player();
+  obstacles = [
+    new Obstacle(W + 400),
+    new Obstacle(W + 1000),
+    new Obstacle(W + 1800)
+  ];
+  score = 0;
+  document.getElementById('score').innerText = 'Score: 0';
+}
+
+window.addEventListener('keydown', e=>{
+  keys[e.key] = true;
+  if((e.key === ' ' || e.key === 'ArrowUp') && gameStarted) player.jump();
+});
+window.addEventListener('keyup', e=> keys[e.key]=false);
+
+document.getElementById('playButton').addEventListener('click', ()=>{
+  document.getElementById('loadingScreen').style.display = 'none';
+  gameStarted = true;
+  initGame();
+  requestAnimationFrame(loop);
+});
+
+function drawScene(){
+  ctx.fillStyle = '#2c2c2c';
+  ctx.fillRect(0, floorY - 12, W, 12);
+  ctx.fillStyle = '#f6f58a';
+  for(let i=0;i<W;i+=60){
+    ctx.fillRect(i, floorY - 6, 30, 3);
+  }
+}
+
+function collide(a,b){
+  return !(a.x + a.w < b.x || a.x > b.x + b.w || a.y + a.h < b.y || a.y > b.y + b.h);
+}
+
+function loop(){
+  if(!gameStarted) return;
+  ctx.clearRect(0,0,W,H);
+  drawScene();
+  player.update();
+  for(let ob of obstacles){
+    ob.update();
+    if(collide(player,ob)){
+      gameOver();
+      return;
+    }
+  }
+  requestAnimationFrame(loop);
+}
+
+function gameOver(){
+  gameStarted = false;
+  setTimeout(()=> {
+    alert('Game Over! Score: ' + score);
+    window.location.reload();
+  },50);
+}
+</script>
+</body>
+</html>
